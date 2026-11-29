@@ -169,6 +169,13 @@ static void stateMachine() {
     c.standState = 1;
     CHECK(k.id(c) == W3D_ANIM_SIT_GROUND_DOWN, "sitting down");
     CHECK(k.id(c, 1100) == W3D_ANIM_SIT_GROUND, "sitting");
+    c.consuming = true;
+    c.emoteAnim = 61;
+    c.emoteMs = 12000;
+    CHECK(k.id(c) == 61 && k.step(c).loop, "food emote loops after sitting transition");
+    c.consuming = false;
+    c.emoteAnim = 0;
+    CHECK(k.id(c) == W3D_ANIM_SIT_GROUND, "cancelling consumption returns to sitting idle");
     c.standState = 0;
     CHECK(k.id(c) == W3D_ANIM_SIT_GROUND_UP, "getting up");
     CHECK(k.id(c, 1100) == W3D_ANIM_STAND, "standing");

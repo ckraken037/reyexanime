@@ -534,10 +534,6 @@ void GameSession::beginConsumableAnimation(bool drink, uint32_t nowMs) {
     consumableAnimationActive_ = true;
     consumableAnimationStartMs_ = nowMs;
     setStandState(1, nowMs);
-    if (WorldObject* me = objects.find(self_)) {
-        me->emote = 7;   // Eat animation is also the immediate fallback for clients without Emotes.dbc.
-        me->emoteMs = nowMs ? nowMs : 1;
-    }
     textEmote(textEmoteId(drink ? "drink" : "eat"), nowMs);
 }
 

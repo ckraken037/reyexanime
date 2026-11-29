@@ -130,9 +130,10 @@ void fillUnitState(GameSession& g, const WorldObject& o, uint32_t nowMs, Creatur
             }
     }
     c.stunned = (flags & kStunned) != 0;
-    c.standState = o.standState();
+    c.consuming = self && g.consumableAnimationActive();
+    c.standState = c.consuming ? 1 : o.standState();
     c.loopAnim = (uint16_t)g.emotes.anim(o.emoteState());
-    c.emoteAnim = (uint16_t)g.emotes.anim(o.emote);
+    c.emoteAnim = (uint16_t)g.emotes.anim(c.consuming ? 7 : o.emote);
     c.emoteMs = o.emoteMs;
     c.looting = self && g.lootWindow.open &&
                 !(c.moveFlags & (MoveFlag::MaskMoving | MoveFlag::Jumping | MoveFlag::FallingFar));

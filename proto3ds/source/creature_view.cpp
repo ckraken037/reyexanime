@@ -330,6 +330,7 @@ AnimChoice UnitAnimator::update(const uint8_t* blob, const CreatureSeen& c, bool
         latch(c.castGoMs, lastCastGo_, pendCast_, seenAt_[1]);
         latch(c.hitMs, lastHit_, pendHit_, seenAt_[2]);
         latch(c.emoteMs, lastEmote_, pendEmote_, seenAt_[3]);
+        if (c.consuming) pendEmote_ = 0;
         if (pendSwing_ && !moving) {
             const bool midSwing = oneSeq_ >= 0 && onePrio_ == kPrioAttack && nowMs - oneStart_ < oneDur_;
             if (!midSwing) {   // an equal swing does not cut the one playing: it follows it
@@ -349,7 +350,7 @@ AnimChoice UnitAnimator::update(const uint8_t* blob, const CreatureSeen& c, bool
             if (s >= 0) startOneShot(blob, s, kPrioReact, nowMs, age(pendHit_));
             pendHit_ = 0;
         }
-        if (pendEmote_ && c.emoteAnim && !moving) {
+        if (pendEmote_ && c.emoteAnim && !moving && !c.consuming) {
             int s = findSeqOne(blob, c.emoteAnim);
             if (s >= 0) startOneShot(blob, s, kPrioEmote, nowMs, age(pendEmote_));
             pendEmote_ = 0;
@@ -398,6 +399,9 @@ AnimChoice UnitAnimator::update(const uint8_t* blob, const CreatureSeen& c, bool
     } else if (oneSeq_ >= 0) {
         s = oneSeq_;
         a.loop = false;
+    } else if (c.consuming && c.emoteAnim && !moving) {
+        s = findSeqOne(blob, c.emoteAnim);
+        if (s >= 0) a.loop = true;
     } else if (airborne) {
         if (c.localPlayer)
             s = rising ? findSeq(blob, {W3D_ANIM_JUMP, W3D_ANIM_JUMP_START, W3D_ANIM_FALL})

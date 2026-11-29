@@ -39,6 +39,7 @@ struct CreatureSeen {
     bool inCombat = false;       // UNIT_FLAG_IN_COMBAT: ready stance
     bool stunned = false;        // UNIT_FLAG_STUNNED
     bool looting = false;        // our own character with a loot window open
+    bool consuming = false;      // local food / drink use: keep its emote animating after sitting down
     uint8_t standState = 0;      // UNIT_FIELD_BYTES_1 byte 0: 1 sit, 2/4/5/6 chairs, 3 sleep, 7 dead, 8 kneel
     uint16_t loopAnim = 0;       // UNIT_NPC_EMOTESTATE as an animation (working, dancing ...), 0 = none
     uint16_t emoteAnim = 0;      // the last one-shot emote (SMSG_EMOTE) as an animation ...
