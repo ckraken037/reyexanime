@@ -154,10 +154,42 @@ int main() {
     CHECK(unknownItemData.objects.parseUpdate(unknownDataUpdate.data(), unknownDataUpdate.size(), 20),
           "Hearthstone inventory update parses without item metadata");
     CHECK(unknownItemData.useHearthstone(300), "Start Hearthstone works before item metadata arrives");
+    CHECK(unknownDataSent.empty(),
+          "unknown-item Hearthstone defers CMSG_USE_ITEM until item metadata arrives");
+    Writer hearthstoneQuery;
+    hearthstoneQuery.u32(6948);
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
+    hearthstoneQuery.cstr("Hearthstone");
+    hearthstoneQuery.cstr(""); hearthstoneQuery.cstr(""); hearthstoneQuery.cstr("");
+    hearthstoneQuery.u32(987); hearthstoneQuery.u32(3); hearthstoneQuery.u32(0); hearthstoneQuery.u32(0x22);
+    hearthstoneQuery.u32(2);
+    hearthstoneQuery.u32(1000); hearthstoneQuery.u32(250); hearthstoneQuery.u32(0);
+    hearthstoneQuery.u32(0xFFFFFFFFu); hearthstoneQuery.u32(0xFFFFFFFFu);
+    hearthstoneQuery.u32(37); hearthstoneQuery.u32(12); hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
+    for (int i = 0; i < 5; ++i) hearthstoneQuery.u32(0);
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(20); hearthstoneQuery.u32(0);
+    hearthstoneQuery.u32(0);
+    for (int i = 0; i < 10; ++i) { hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); }
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
+    for (int i = 0; i < 2; ++i) { hearthstoneQuery.f32(0); hearthstoneQuery.f32(0); hearthstoneQuery.u32(0); }
+    hearthstoneQuery.u32(0);
+    for (int i = 0; i < 6; ++i) hearthstoneQuery.u32(0);
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); hearthstoneQuery.f32(0);
+    for (int i = 0; i < 5; ++i) {
+        hearthstoneQuery.u32(i == 0 ? 8690 : 0);
+        hearthstoneQuery.u32(0);
+        hearthstoneQuery.u32(3); hearthstoneQuery.u32(1200); hearthstoneQuery.u32(8); hearthstoneQuery.u32(2400);
+    }
+    hearthstoneQuery.u32(1); hearthstoneQuery.cstr("Test item description");
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
+    hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
+    unknownItemData.handle(0x058, hearthstoneQuery.b, 301);
     CHECK(unknownDataSent.size() == 1 && unknownDataSent[0].opcode == 0x0AB,
-          "unknown-item Hearthstone still sends CMSG_USE_ITEM");
-    if (unknownDataSent.size() == 1) {
-        Reader r(unknownDataSent[0].body);
+          "known-item response resumes queued Hearthstone use");
+    if (!unknownDataSent.empty()) {
+        Reader r(unknownDataSent.back().body);
         r.u8(); r.u8(); r.u8();
         CHECK(r.u32() == 8690, "unknown-item Hearthstone uses the known spell ID 8690");
     }

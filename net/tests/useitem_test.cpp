@@ -225,15 +225,16 @@ int main() {
     create(chest, 5, false, 1234);
     s.objects.setSelf(me);
     s.spellNames.addSelfCast(433);   // food
-    auto itemWithTrigger = [&](uint32_t entry, uint32_t spell, uint32_t trigger) {
+    auto itemWithTrigger = [&](uint32_t entry, uint32_t spell, uint32_t trigger, uint32_t cls = 0) {
         ItemInfo i;
         i.entry = entry;
+        i.cls = cls;
         i.spellId[0] = spell;
         i.spellTrigger[0] = trigger;
         s.testSetItemInfo(i);
     };
-    auto item = [&](uint32_t entry, uint32_t spell) { itemWithTrigger(entry, spell, 0); };
-    item(16114, 19938);   // Foreman's Blackjack: Awaken Peon, needs the peon
+    auto item = [&](uint32_t entry, uint32_t spell, uint32_t cls = 0) { itemWithTrigger(entry, spell, 0, cls); };
+    item(16114, 19938, 12);   // Foreman's Blackjack: Awaken Peon, needs the peon
     item(117, 433);       // bread: self
     item(6948, 8690);     // Hearthstone: self
     item(118, 439);       // Minor Healing Potion: self

@@ -467,9 +467,9 @@ static uint32_t itemUseSpell(const ItemInfo* i) {
 uint32_t GameSession::itemTargetSpell(uint32_t entry) const {
     const ItemInfo* info = itemInfoIfKnown(entry);
     const uint32_t sp = itemUseSpell(info);
+    if (info && info->cls == 0) return 0;
     // 7.16: an item-on-item spell (a lure, a weapon oil) names an item, not a unit / object
-    if (!sp || spellNames.itemTarget(sp) || spellNames.ground(sp) || (info && info->cls == 0) ||
-        !spellNames.selfCastCount() || spellNames.selfCast(sp)) return 0;
+    if (!sp || spellNames.itemTarget(sp) || !spellNames.selfCastCount() || spellNames.selfCast(sp) || spellNames.ground(sp)) return 0;
     return sp;
 }
 
