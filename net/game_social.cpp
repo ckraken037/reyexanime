@@ -491,7 +491,7 @@ bool GameSession::sendTyped(const std::string& lineIn, uint32_t nowMs) {
 namespace {
 const std::pair<const char*, uint32_t> kEmotes[] = {
     {"applaud", 5}, {"beg", 8}, {"bow", 17}, {"bye", 19}, {"cheer", 21}, {"chicken", 22}, {"clap", 24}, {"cry", 31},
-    {"curtsey", 33}, {"dance", 34}, {"eat", 37}, {"flex", 41}, {"greet", 48}, {"hail", 53}, {"hello", 55}, {"kiss", 58},
+    {"curtsey", 33}, {"dance", 34}, {"drink", 35}, {"eat", 37}, {"flex", 41}, {"greet", 48}, {"hail", 53}, {"hello", 55}, {"kiss", 58},
     {"kneel", 59}, {"laugh", 60}, {"lol", 60}, {"no", 66}, {"nod", 67}, {"yes", 67}, {"point", 72}, {"roar", 75},
     {"rude", 77}, {"salute", 78}, {"shout", 82}, {"shy", 84}, {"talk", 93}, {"talkex", 94}, {"talkq", 95},
     {"thank", 97}, {"victory", 100}, {"wave", 101}, {"welcome", 102}, {"work", 105},
@@ -520,9 +520,31 @@ void GameSession::textEmote(uint32_t id, uint32_t nowMs) {   // CMSG_TEXT_EMOTE:
 }
 
 void GameSession::setStandState(uint8_t state, uint32_t nowMs) {   // CMSG_STANDSTATECHANGE: u8 (0 stand, 1 sit, 3 sleep)
+    if (state != 1) consumableAnimationActive_ = false;
+    if (WorldObject* me = objects.find(self_)) {
+        if (me->fields.size() <= UF::UNIT_BYTES_1) me->fields.resize(UF::UNIT_BYTES_1 + 1);
+        me->fields[UF::UNIT_BYTES_1] = (me->fields[UF::UNIT_BYTES_1] & ~0xFFu) | state;
+    }
     Writer w;
     w.u8(state);
     send(CMSG_STANDSTATECHANGE, w.b, nowMs);
+}
+
+void GameSession::beginConsumableAnimation(bool drink, uint32_t nowMs) {
+    consumableAnimationActive_ = true;
+    consumableAnimationStartMs_ = nowMs;
+    setStandState(1, nowMs);
+    if (WorldObject* me = objects.find(self_)) {
+        me->emote = 7;   // Eat animation is also the immediate fallback for clients without Emotes.dbc.
+        me->emoteMs = nowMs ? nowMs : 1;
+    }
+    textEmote(textEmoteId(drink ? "drink" : "eat"), nowMs);
+}
+
+void GameSession::cancelConsumableAnimation(uint32_t nowMs) {
+    if (!consumableAnimationActive_) return;
+    consumableAnimationActive_ = false;
+    setStandState(0, nowMs);
 }
 
 // ------------------------------------------------------------------ target and melee

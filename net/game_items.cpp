@@ -6,6 +6,7 @@
 // InventoryChangeFailure, ItemPushResult), WorldPackets::Spell::UseItem, WorldPackets::Loot (LootResponse,
 // LootRemoved, LootMoneyNotify). Field indices from UpdateFields.h (see objects.hpp).
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -586,6 +587,27 @@ void GameSession::useItem(const InvItem& it, uint32_t nowMs, const WorldObject* 
         writeUseItemTarget(w, 0);
     }
     send(CMSG_USE_ITEM, w.b, nowMs);
+    if (info && info->cls == 0 && info->subclass == 5 && !needsTarget && !forced) {
+        std::string name = info->name;
+        std::transform(name.begin(), name.end(), name.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        const bool drink = name.find("water") != std::string::npos ||
+                           name.find("drink") != std::string::npos ||
+                           name.find("milk") != std::string::npos ||
+                           name.find("juice") != std::string::npos ||
+                           name.find("tea") != std::string::npos ||
+                           name.find("ale") != std::string::npos ||
+                           name.find("beer") != std::string::npos ||
+                           name.find("wine") != std::string::npos ||
+                           name.find("nectar") != std::string::npos ||
+                           name.find("dew") != std::string::npos ||
+                           name.find("agua") != std::string::npos ||
+                           name.find("leche") != std::string::npos ||
+                           name.find("jugo") != std::string::npos ||
+                           name.find("cerveza") != std::string::npos ||
+                           name.find("vino") != std::string::npos;
+        beginConsumableAnimation(drink, nowMs);
+    }
 }
 
 void GameSession::usePendingItems(uint32_t entry, uint32_t nowMs) {

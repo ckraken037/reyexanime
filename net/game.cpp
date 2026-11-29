@@ -293,6 +293,13 @@ void GameSession::update(uint32_t nowMs) {
     const uint32_t positionalFlags = (uint32_t)MoveFlag::MaskMoving |
                                       (uint32_t)MoveFlag::Jumping |
                                       (uint32_t)MoveFlag::FallingFar;
+    if (consumableAnimationActive_) {
+        const bool attacked = std::any_of(hits.begin(), hits.end(), [&](const MeleeHit& hit) {
+            return hit.attacker != self_ && hit.victim == self_ &&
+                   static_cast<int32_t>(hit.ms - consumableAnimationStartMs_) >= 0;
+        });
+        if ((mover.info().flags & positionalFlags) || attacked) cancelConsumableAnimation(nowMs);
+    }
     if (mover.info().flags & positionalFlags) {
         if (cast.active && cast.durMs != 0) {
             bool channel = cast.channel;

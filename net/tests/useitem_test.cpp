@@ -237,20 +237,27 @@ int main() {
     create(chest, 5, false, 1234);
     s.objects.setSelf(me);
     s.spellNames.addSelfCast(433);   // food
-    auto itemWithTrigger = [&](uint32_t entry, uint32_t spell, uint32_t trigger, uint32_t cls = 0) {
+    auto itemWithTrigger = [&](uint32_t entry, uint32_t spell, uint32_t trigger, uint32_t cls = 0,
+                               uint32_t subclass = 0) {
         ItemInfo i;
         i.entry = entry;
         i.cls = cls;
+        i.subclass = subclass;
         i.spellId[0] = spell;
         i.spellTrigger[0] = trigger;
         s.testSetItemInfo(i);
     };
-    auto item = [&](uint32_t entry, uint32_t spell, uint32_t cls = 0) { itemWithTrigger(entry, spell, 0, cls); };
+    auto item = [&](uint32_t entry, uint32_t spell, uint32_t cls = 0, uint32_t subclass = 0) {
+        itemWithTrigger(entry, spell, 0, cls, subclass);
+    };
     item(16114, 19938, 12);   // Foreman's Blackjack: Awaken Peon, needs the peon
-    item(117, 433);       // bread: self
+    item(117, 433, 0, 5);       // bread: self
     item(6948, 8690);     // Hearthstone: self
-    item(118, 439);       // Minor Healing Potion: self
-    item(159, 430);       // Refreshing Spring Water: self
+    item(118, 439, 0, 1);       // Minor Healing Potion: self
+    item(159, 430, 0, 5);       // Refreshing Spring Water: self
+    ItemInfo waterInfo = *s.itemInfoIfKnown(159);
+    waterInfo.name = "Refreshing Spring Water";
+    s.testSetItemInfo(waterInfo);
     s.spellNames.addSelfCast(8690);
     s.spellNames.addSelfCast(433);
     s.spellNames.addSelfCast(439);
@@ -259,7 +266,12 @@ int main() {
     blackjack.bag = 255; blackjack.slot = 23; blackjack.entry = 16114; blackjack.guid = 0x4000000000001001ull;
     bread.bag = 255; bread.slot = 24; bread.entry = 117; bread.guid = 0x4000000000001002ull;
     std::vector<Bytes> sent;
-    s.tap = [&](uint32_t, int dir, uint16_t op, const Bytes& d) { if (dir == 1 && op == 0x0AB) sent.push_back(d); };
+    std::vector<std::pair<uint16_t, Bytes>> otherSent;
+    s.tap = [&](uint32_t, int dir, uint16_t op, const Bytes& d) {
+        if (dir != 1) return;
+        if (op == 0x0AB) sent.push_back(d);
+        else otherSent.emplace_back(op, d);
+    };
 
     CHECK(s.itemTargetSpell(16114) == 19938, "blackjack needs a target");
     CHECK(s.itemTargetSpell(117) == 0, "bread does not");
@@ -275,9 +287,19 @@ int main() {
           "peon -> u32 UNIT mask and packed target");
 
     sent.clear();
+    otherSent.clear();
     s.useItem(bread, 40);   // a self spell with a target selected: still mask 0
     CHECK(sent.size() == 1 && useItemPacketMatches(sent[0], 255, 24, 433, bread.guid, 0),
           "bread -> self target mask despite a selected unit");
+    CHECK(s.consumableAnimationActive() && s.objects.find(me)->standState() == 1,
+          "using food immediately predicts sitting");
+    CHECK(otherSent.size() == 2 && otherSent[0].first == 0x101 && otherSent[0].second.size() == 1 &&
+              otherSent[0].second[0] == 1 && otherSent[1].first == 0x104 &&
+              Reader(otherSent[1].second).u32() == 37,
+          "using food sends sit and the eat emote");
+    s.cancelConsumableAnimation(41);
+    CHECK(!s.consumableAnimationActive() && s.objects.find(me)->standState() == 0,
+          "cancelling consumption immediately stands the character");
 
     s.setTarget(chest, 50);
     sent.clear();
@@ -308,18 +330,32 @@ int main() {
     InvItem potion;
     potion.bag = 19; potion.slot = 2; potion.entry = 118; potion.guid = 0x4000000000001007ull;
     sent.clear();
+    otherSent.clear();
     s.useItem(potion, 72);
     CHECK(sent.size() == 1 && useItemPacketMatches(sent[0], 19, 2, 439, potion.guid, 0),
           "potion in an additional bag -> WotLK spell ID and self target");
+    CHECK(otherSent.empty() && !s.consumableAnimationActive(),
+          "potions do not start a sitting food animation");
 
     InvItem water;
     water.bag = 255; water.slot = 27; water.entry = 159; water.guid = 0x4000000000001008ull;
     sent.clear();
+    otherSent.clear();
     s.useItem(water, 73);
     CHECK(sent.size() == 1 && useItemPacketMatches(sent[0], 255, 27, 430, water.guid, 0),
           "water in the backpack -> WotLK spell ID and self target");
+    CHECK(otherSent.size() == 2 && otherSent[0].first == 0x101 &&
+              otherSent[1].first == 0x104 && Reader(otherSent[1].second).u32() == 35,
+          "using water sends sit and the drink emote");
+    MeleeHit incoming;
+    incoming.ms = 74; incoming.attacker = peon; incoming.victim = me;
+    s.hits.push_back(incoming);
+    s.update(75);
+    CHECK(!s.consumableAnimationActive() && s.objects.find(me)->standState() == 0,
+          "an incoming hit cancels consumption and stands the character");
 
     sent.clear();
+    otherSent.clear();
     s.useItem(bread, 74);
     CHECK(sent.size() == 1 && useItemPacketMatches(sent[0], 255, 24, 433, bread.guid, 0),
           "food in the backpack -> WotLK spell ID and self target");

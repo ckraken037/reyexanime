@@ -1034,7 +1034,6 @@ int main() {
     bool floorHeldLogged = false;   // 6.16
     float wallUs = 0, wallUsShown = 0;   // wall test time accumulated per HUD refresh
     uint32_t heldDir = 0;
-    uint32_t standSentMs = 0;   // sitting and walking off: stand up first (CMSG_STANDSTATECHANGE 0)
     // Third-person camera (online walking): orbits the character's eyes at camDist yards along the look
     // direction; D-pad up/down zooms, 0 = first person. eye = smoothed head position.
     float camDist = 5.0f, eye[3] = {0, 0, 0};
@@ -2075,11 +2074,11 @@ int main() {
                     dir = heldDir;
                 }
                 if (game->mover.rooted() || uiOut.blockMove || loadingWorld) dir = 0;   // dead bodies do not walk; nor does anyone under a loading screen
+                if (dir || po.jump || airborne) game->cancelConsumableAnimation(netMs);
                 if (dir) {
                     const w3n::WorldObject* me = game->objects.find(game->selfGuid());
-                    if (me && me->standState() != 0 && netMs - standSentMs > 1000) {
+                    if (me && me->standState() != 0) {
                         game->setStandState(0, netMs);
-                        standSentMs = netMs;
                     }
                 }
                 if (dir && !airborne) game->mover.setWalk(po.walk, netMs);

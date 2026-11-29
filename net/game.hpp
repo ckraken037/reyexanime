@@ -831,6 +831,9 @@ public:
     static uint32_t textEmoteId(const std::string& cmd);
     void textEmote(uint32_t textEmoteId, uint32_t nowMs);
     void setStandState(uint8_t state, uint32_t nowMs);
+    void beginConsumableAnimation(bool drink, uint32_t nowMs);
+    void cancelConsumableAnimation(uint32_t nowMs);
+    bool consumableAnimationActive() const { return consumableAnimationActive_; }
     // Sound events for the client (audio.cpp names: "coin", "questaccept", "questcomplete", "whisper", "invite",
     // "mail"); the touch-screen UI drains them every frame.
     std::vector<const char*> sounds;
@@ -1291,6 +1294,8 @@ private:
     void ackFlagChange(uint16_t ackOp, uint32_t counter, uint32_t flag, bool on, uint32_t nowMs);
     std::unordered_map<uint32_t, ItemInfo> items_;
     std::unordered_set<uint32_t> itemAsked_, itemWanted_;
+    bool consumableAnimationActive_ = false;
+    uint32_t consumableAnimationStartMs_ = 0;
     struct PendingItemUse { InvItem item; uint64_t forcedTarget = 0; };
     std::vector<PendingItemUse> pendingItemUses_;
     // 7.16: SMSG_ITEM_ENCHANT_TIME_UPDATE: when a temporary item enchant ends (the item field holds the value at apply time)
