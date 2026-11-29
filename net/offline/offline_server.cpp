@@ -658,7 +658,6 @@ void OfflineSession::sendItemQuery(uint32_t entry) {
     w.u32(t->maxStack);
     w.u32(0);                 // container slots
     w.u32(0);                 // stats count
-    for (int i = 0; i < 10; ++i) { w.u32(0); w.u32(0); }  // fixed stat type/value pairs
     w.u32(0); w.u32(0);       // scaling stat distribution / value
     for (int i = 0; i < 2; ++i) {
         w.f32(i == 0 ? t->dmgMin : 0.0f);

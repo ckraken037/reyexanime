@@ -169,7 +169,6 @@ int main() {
     for (int i = 0; i < 5; ++i) hearthstoneQuery.u32(0);
     hearthstoneQuery.u32(0); hearthstoneQuery.u32(20); hearthstoneQuery.u32(0);
     hearthstoneQuery.u32(0);
-    for (int i = 0; i < 10; ++i) { hearthstoneQuery.u32(0); hearthstoneQuery.u32(0); }
     hearthstoneQuery.u32(0); hearthstoneQuery.u32(0);
     for (int i = 0; i < 2; ++i) { hearthstoneQuery.f32(0); hearthstoneQuery.f32(0); hearthstoneQuery.u32(0); }
     hearthstoneQuery.u32(0);

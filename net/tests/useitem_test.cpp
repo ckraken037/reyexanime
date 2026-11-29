@@ -64,7 +64,6 @@ static Bytes itemQueryResponse(uint32_t entry, const char* name, uint32_t cls, u
     packet.u32(0); packet.u32(20); packet.u32(0);  // max count, stack, container slots
     packet.u32(static_cast<uint32_t>(stats.size()));
     for (const auto& stat : stats) { packet.u32(stat.first); packet.u32(static_cast<uint32_t>(stat.second)); }
-    for (size_t i = stats.size(); i < 10; ++i) { packet.u32(0); packet.u32(0); }
     packet.u32(0); packet.u32(0);  // scaling stat distribution / value
     for (int i = 0; i < 2; ++i) {
         packet.f32(i == 0 ? damageMin : 0);
@@ -154,6 +153,19 @@ int main() {
         CHECK(noBuyCountInfo && noBuyCountInfo->buyPrice == 2500 && noBuyCountInfo->sellPrice == 625 &&
                   noBuyCountInfo->inventoryType == 17 && noBuyCountInfo->delayMs == 2800,
               "WotLK server variant without BuyCount is detected before caching");
+
+        const Bytes noBuyCountPotion = itemQueryResponse(900004, "No-count Healing Potion", 0, 1, 150, 35, 0,
+                                                         439, 0, 0, 0, {}, 0, 0, false);
+        query.handle(0x058, noBuyCountPotion, 5);
+        const ItemInfo* noBuyCountPotionInfo = query.itemInfoIfKnown(900004);
+        CHECK(noBuyCountPotionInfo && noBuyCountPotionInfo->spellId[0] == 439 &&
+                  noBuyCountPotionInfo->spellTrigger[0] == 0 && noBuyCountPotionInfo->usable(),
+              "compact WotLK consumable response retains its on-use spell after zero stats");
+        if (noBuyCountPotionInfo) {
+            const std::vector<std::string> lines = itemTooltip(*noBuyCountPotionInfo, nullptr, query.spellNames);
+            CHECK(std::find(lines.begin(), lines.end(), "Use: Spell 439") != lines.end(),
+                  "compact consumable tooltip displays its use spell");
+        }
 
         const Bytes hearthstone = itemQueryResponse(6948, "Hearthstone", 0, 0, 1000, 250, 0, 8690, 0, 0,
                                                     0, {}, 0, 0, true, 0, 0, 0);

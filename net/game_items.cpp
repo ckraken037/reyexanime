@@ -863,14 +863,12 @@ bool GameSession::handleItems(uint16_t op, const Bytes& data, uint32_t nowMs) {
             if (r.bad) return true;         // the name and the basics are what the UI needs: keep going only if complete
             const uint32_t statsCount = r.u32();
             if (statsCount > 10) return true;
-            if (!r.need(10u * 8u)) return true;
-            for (uint32_t k = 0; k < 10; ++k) {
+            if (!r.need(statsCount * 8u)) return true;
+            for (uint32_t k = 0; k < statsCount; ++k) {
                 const int32_t statType = (int32_t)r.u32();
                 const int32_t statValue = (int32_t)r.u32();
-                if (k < statsCount) {
-                    i.statType[k] = statType;
-                    i.statValue[k] = statValue;
-                }
+                i.statType[k] = statType;
+                i.statValue[k] = statValue;
             }
             r.u32(); r.u32();               // scaling stat distribution / value
             for (int k = 0; k < 2; ++k) {
