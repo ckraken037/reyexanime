@@ -5,10 +5,10 @@
 // target, citro3d's C3D_TexInitVRAM - re-creates both pools as one free block each and forgets every allocation: all 6 MB count as free
 // again, and the next textures are put over the ones still in use and over the render targets. That was the "broken textures" (perf
 // log: "VRAM JUMP: free 0 KB -> 6141 KB between texture uploads and portraits", right after VRAM had filled up to 0 KB).
-// So no VRAM allocation may be asked for unless kVramKeep bytes stay free after it. The reserve also absorbs short upload
-// bursts; textures that would consume it stay in linear memory instead of pushing VRAM to its unstable edge.
+// So no VRAM allocation may be asked for unless kVramKeep bytes stay free after it. Texture promotion keeps its own larger
+// reserve for upload bursts.
 #pragma once
 #include <3ds.h>
 
-static constexpr u32 kVramKeep = 256 * 1024;
+static constexpr u32 kVramKeep = 16 * 1024;
 static inline bool vramRoomFor(u32 bytes) { return vramSpaceFree() >= bytes + kVramKeep; }

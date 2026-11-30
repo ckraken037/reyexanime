@@ -428,11 +428,11 @@ draw distance / doodads / effects, and (for the demo data) fewer simultaneous cr
 packets are now sent only while a unit actually moves (one stop packet when it stops), and party
 stats only when a value changes, which removes per-tick spline/path churn from the client.
 
-The VRAM allocator now keeps a 256 KB reserve after texture and render-target allocations. Textures
-that would consume that reserve stay in linear memory; the performance log records their count and
-bytes (`tex_vram_miss`) and warns as the largest free VRAM block approaches 256 KB. This is a safety
-margin, not a measured FPS improvement; target-mode changes may still evict far textures to make
-room for their render targets.
+The VRAM allocator keeps a 16 KB anti-exhaustion cushion after texture and render-target allocations.
+Texture promotion separately leaves 256 KB free for upload bursts before moving linear textures back
+to VRAM. The performance log records textures that miss VRAM (`tex_vram_miss`) and retains its
+separate low-block warning at 256 KB; target-mode changes may still evict far textures to make room
+for their render targets.
 
 A 64 KB local array in the model loader was the one hard fault found during bring-up: the CIA build
 gives the main thread a stack too small for it, so pressing *Offline* jumped to address 0. It is now a
